@@ -1,0 +1,30 @@
+[
+  {
+    "input": "Rajesh Sharma ka kitna balance baki hai?",
+    "expected_output": "Rajesh Sharma ka kul baki udhar ₹1,200 hai.",
+    "additional_metadata": {
+      "difficulty": "easy"
+    }
+  },
+  {
+    "input": "Aaj ka hisaab summary batao.",
+    "expected_output": "Aaj kul udhar ₹2,150 aur kul jama ₹0 hai. Market mein kul baki ₹2,150 hai.",
+    "additional_metadata": {
+      "difficulty": "easy"
+    }
+  },
+  {
+    "input": "Sunita Kirana ke 200 jama likh do.",
+    "expected_output": "Sunita Kirana ke liye ₹200 jama ki entry stage kar di gayi hai. Purana balance ₹500 se naya balance ₹300 ho jayega. Kya main yeh save kar doon? Haan ya na bolein.",
+    "additional_metadata": {
+      "difficulty": "medium"
+    }
+  },
+  {
+    "input": "Amit Kumar ki void ki hui entry undo karke restore kar do.",
+    "expected_output": "Amit Kumar ki ₹250 ki voided udhar entry restore karne ke liye stage ki gayi hai. Purana balance ₹0 se ₹250 ho jayega. Confirm karne ke liye haan bolein.",
+    "additional_metadata": {
+      "difficulty": "difficult"
+    }
+  }
+]

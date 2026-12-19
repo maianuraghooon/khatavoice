@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1b142c">
+  <title>KhataVoice | Ledger workspace</title>
+  <style>
+    :root {
+      font: 15px/1.5 "Inter", "Segoe UI", system-ui, sans-serif;
+      color: #211c32;
+      background: #f6f5fa;
+      color-scheme: light;
+      --ink: #211c32;
+      --muted: #665f78;
+      --line: #e7e3ee;
+      --panel: #fff;
+      --soft: #f7f5fb;
+      --primary: #5934c8;
+      --primary-hover: #4826ab;
+      --nav-bg: #1b142c;
+      --art: url("/assets/voice-orbit.webp");
+      --shadow: 0 3px 8px #30204806, 0 12px 36px #30204805;
+    }
+    * { box-sizing: border-box; }
+    body, h1, h2, h3, p { margin: 0; }
+    [hidden] { display: none !important; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button {
+      min-height: 38px;
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel);
+      color: var(--ink);
+      font-size: .87rem;
+      font-weight: 650;
+      transition: background-color .16s, border-color .16s, box-shadow .16s;
+    }
+    button:hover:not(:disabled) { background: #f6f1ff; border-color: #dcd1f5; }
+    button:disabled { cursor: default; opacity: .58; }
+    :focus-visible { outline: 3px solid #8968ef; outline-offset: 3px; }
+    .dark {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+      box-shadow: 0 4px 8px #5934c822;
+    }
+    .dark:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .action-icon { margin-right: .38em; font-size: 1.12em; }
+    .quiet-button { background: transparent; box-shadow: none; }
+    .skip-link { position: fixed; z-index: 10; left: 12px; top: 12px; transform: translateY(-160%); background: white; color: var(--ink); padding: 10px 16px; border-radius: 8px; }
+    .skip-link:focus { transform: none; }
+
+    /* Navigation and workspace */
+    .workspace { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100dvh; }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 29px 17px 21px;
+      background: var(--nav-bg);
+      color: #fcfaff;
+    }
+    .brand { display: inline-flex; width: fit-content; align-items: center; gap: 11px; font-size: 1.22rem; letter-spacing: -.045em; font-weight: 760; white-space: nowrap; }
+    .sidebar .brand { margin: 0 7px 45px; }
+    .brand-mark {
+      width: 36px;
+      aspect-ratio: 1;
+      flex: none;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 2.6px;
+      border: 1px solid #ac97ff;
+      border-radius: 10px;
+      background: #7952ed;
+      box-shadow: inset 0 1px 2px #fff4, 0 5px 15px #0002;
+    }
+    .brand-mark i { width: 2px; height: 8px; border-radius: 2px; background: white; }
+    .brand-mark i:nth-child(2), .brand-mark i:nth-child(4) { height: 13px; }
+    .brand-mark i:nth-child(3) { height: 19px; }
+    .nav-caption { margin: 0 12px 9px; color: #b6aac8; font-size: .69rem; letter-spacing: .115em; font-weight: 720; text-transform: uppercase; }
+    .nav-links { display: grid; gap: 5px; }
+    .nav-links a { min-height: 44px; display: flex; align-items: center; gap: 11px; padding: 0 12px; border: 1px solid transparent; border-radius: 9px; color: #ddd5ea; font-size: .88rem; font-weight: 570; white-space: nowrap; }
+    .nav-links a:hover { background: #ffffff0d; color: white; }
+    .nav-links a[aria-current] { background: #382552; border-color: #59387e; color: #fff; }
+    .nav-icon { display: inline-block; width: 18px; height: 18px; position: relative; color: #c1a9f5; flex: none; }
+    .icon-overview::before { content: ""; position: absolute; top: 2px; left: 2px; width: 4px; height: 4px; border: 1px solid; border-radius: 1px; box-shadow: 8px 0, 0 8px, 8px 8px; }
+    .icon-accounts::before { content: ""; position: absolute; inset: 2px 2px 2px 3px; border: 1.5px solid; border-radius: 2px; }
+    .icon-accounts::after { content: ""; position: absolute; inset: 5px 5px auto 6px; height: 4px; border-block: 1px solid; }
+    .icon-chat::before { content: ""; position: absolute; inset: 2px 1px 4px; border: 1.5px solid; border-radius: 5px; }
+    .icon-chat::after { content: ""; position: absolute; left: 4px; top: 12px; width: 4px; height: 4px; border: solid; border-width: 0 0 1.5px 1.5px; transform: skewY(-28deg); background: var(--nav-bg); }
+    .nav-links a[aria-current] .icon-chat::after { background: #382552; }
+    .main-area { min-width: 0; }
+    .topbar { padding: 0 clamp(20px, 3vw, 46px); min-height: 67px; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: white; border-bottom: 1px solid var(--line); }
+    .breadcrumb { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .86rem; white-space: nowrap; }
+    .breadcrumb strong { color: var(--ink); font-weight: 660; }
+    .account { min-width: 0; display: flex; align-items: center; gap: 9px; font-size: .84rem; font-weight: 670; }
+    .account > span:last-of-type { overflow: hidden; text-overflow: ellipsis; max-width: 17ch; white-space: nowrap; }
+    .account-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; color: #5432a5; background: #eee6fc; font-size: .72rem; letter-spacing: .04em; }
+    .account button { margin-left: 6px; min-height: 34px; white-space: nowrap; }
+    .shell { width: min(100%, 1540px); margin: auto; padding: 0 clamp(20px, 3vw, 46px) 108px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 27px 0 19px; }
+    .intro h1, .auth-box h1 { margin-top: 3px; font-size: clamp(2.05rem, 3.4vw, 3.125rem); line-height: 1.1; letter-spacing: -.06em; font-weight: 760; }
+    .intro button { min-height: 43px; white-space: nowrap; }
+    .business-date { display: block; font-size: .81rem; color: var(--muted); min-height: 1.25em; font-weight: 560; }
+
+    /* Balances and voice feature */
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }
+    .stats article, .card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+    .stats article { min-width: 0; padding: 16px 17px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 8px; }
+    .stats small { color: var(--muted); font-size: .82rem; font-weight: 590; }
+    .stats strong { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-size: clamp(1.48rem, 2.4vw, 2rem); letter-spacing: -.05em; line-height: 1.15; }
+    .stat-icon { grid-column: 2; grid-row: 1 / span 2; display: grid; place-items: center; width: 35px; height: 35px; border-radius: 9px; background: #eee7ff; color: #643bcb; font-size: 1.13rem; font-weight: 680; }
+    .stat-icon.credit { background: #fdf0e1; color: #9b571e; }
+    .stat-icon.repayment { background: #e4f5ed; color: #247352; }
+    .hero { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px; display: flex; align-items: center; min-height: 225px; padding: 25px clamp(22px, 3vw, 38px); background: #160f2b; color: #fff; }
+    .hero-art { position: absolute; z-index: -2; inset: 0 0 0 42%; background: radial-gradient(ellipse at 70% 50%, #48328b, #160f2b 72%); }
+    .hero-art::before { content: ""; position: absolute; inset: 0; background: var(--art) 63% 49% / cover no-repeat; }
+    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #160f2b 41%, #160f2bca 49%, transparent 69%); pointer-events: none; }
+    .hero-content { max-width: min(54%, 460px); }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #ddcaff; font-size: .69rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 730; }
+    .voice-bars { display: inline-flex; gap: 2px; align-items: center; height: 13px; }
+    .voice-bars i { width: 2px; border-radius: 3px; background: currentColor; height: 7px; }
+    .voice-bars i:nth-child(2) { height: 13px; }
+    .hero:has(.recording) .voice-bars i { animation: voice-pulse .68s ease-in-out infinite alternate; }
+    .hero:has(.recording) .voice-bars i:nth-child(2) { animation-delay: -.38s; }
+    @keyframes voice-pulse { to { transform: scaleY(.4); } }
+    .hero h2 { margin: 7px 0 6px; font-size: clamp(2rem, 3.55vw, 3.3rem); line-height: 1.02; letter-spacing: -.064em; font-weight: 730; }
+    .hero p { margin-top: 9px; color: #e3d8f5; font-size: .88rem; overflow-wrap: anywhere; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+    .hero-actions button { color: #2f1664; border-color: #e5d9ff; background: #f5efff; }
+    .hero-actions button:hover:not(:disabled) { background: #e4d4ff; }
+    #micBtn, .voice-fallback { display: inline-flex; align-items: center; gap: 8px; min-height: 41px; padding-inline: 15px; }
+    #micBtn.recording { color: #762742; border-color: #ffd0df; background: #ffe9f0; }
+    #micBtn svg { width: 16px; height: 16px; flex: none; }
+    .voice-fallback { border: 1px solid #e5d9ff; border-radius: 9px; background: #f5efff; color: #2f1664; font-size: .87rem; font-weight: 650; }
+    .voice-fallback:hover { background: #e4d4ff; }
+    #enableVoicePlayback { background: transparent; border-color: #a08bbb; color: #f1eaff; }
+    #enableVoicePlayback:hover { background: #43305d; }
+
+    /* Accounts and assistant */
+    .panels { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 19px; }
+    .overview, #accounts, #assistant { scroll-margin-top: 16px; }
+    .card { min-width: 0; padding: 19px; }
+    .head, .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .head h2, .dialog-head h2 { font-size: 1.31rem; line-height: 1.18; letter-spacing: -.037em; }
+    .head button { white-space: nowrap; flex: none; }
+    .head-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+    .count { padding: 1px 7px; border-radius: 6px; background: #f0eafb; color: #5a3b8a; font-size: .75rem; font-weight: 720; }
+    input:not([type=checkbox]), select { width: 100%; min-width: 0; min-height: 41px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fcfbfe; color: var(--ink); }
+    input::placeholder { color: #746c83; }
+    .search-field { position: relative; display: block; }
+    .search-field::before { content: ""; position: absolute; top: 13px; left: 13px; width: 9px; height: 9px; border: 1.5px solid #726482; border-radius: 50%; pointer-events: none; }
+    .search-field::after { content: ""; position: absolute; top: 23px; left: 23px; width: 6px; height: 1.5px; border-radius: 2px; background: #726482; transform: rotate(45deg); pointer-events: none; }
+    .search-field input { padding-left: 35px; font-size: .87rem; }
+    .columns { display: flex; justify-content: space-between; gap: 5px; margin: 13px 0 0; padding: 8px 9px; border-radius: 6px; background: #f7f5fa; color: var(--muted); font-size: .7rem; font-weight: 720; letter-spacing: .055em; text-transform: uppercase; }
+    #customerList { max-height: 258px; overflow: auto; }
+    .cust-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, auto); grid-template-rows: auto auto; gap: 0 9px; width: 100%; align-items: center; padding: 9px 8px; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+    .cust-row:focus-visible { outline-offset: -3px; }
+    .avatar { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #efe8fc; color: #583c89; font-size: .71rem; }
+    .cust-row:nth-child(3n + 2) .avatar { background: #e9f4ee; color: #2e654f; }
+    .cust-row:nth-child(3n) .avatar { background: #fbede4; color: #8d512b; }
+    .cust-name, .cust-nick, .cust-bal { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cust-nick { grid-column: 2; color: var(--muted); font-weight: 400; font-size: .77rem; }
+    .cust-bal { grid-column: 3; grid-row: 1 / 3; font-variant-numeric: tabular-nums; }
+    .cust-row.selected { background: #f5efff; box-shadow: inset 3px 0 #8968e6; }
+    .customer-empty { padding: 18px 9px; color: var(--muted); font-size: .85rem; }
+    .entries { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .entries h3 { font-size: .94rem; letter-spacing: -.017em; }
+    .date-bar { display: flex; align-items: end; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .date-bar label { flex: 1 1 112px; min-width: 0; font-size: .73rem; font-weight: 640; color: var(--muted); }
+    .date-bar input { min-height: 35px; display: block; margin-top: 3px; padding: 5px 7px; font-size: .8rem; font-weight: 470; }
+    .date-bar button { min-height: 35px; padding: 5px 9px; font-size: .78rem; }
+    #txnBox { margin-top: 12px; color: var(--muted); font-size: .84rem; }
+    #txnBox h3 { color: var(--ink); }
+    .txn-summary { color: #503183; margin: 4px 0 7px; }
+    .txn-item { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+    .txn-item span { overflow-wrap: anywhere; }
+    .txn-item strong { margin-left: auto; white-space: nowrap; color: var(--ink); }
+    .txn-item button { min-height: 31px; padding: 4px 8px; }
+    .pagination { display: flex; gap: 7px; margin-top: 8px; }
+
+    .assistant-heading { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .assistant-heading .brand-mark { width: 32px; border-radius: 8px; }
+    #voiceStatus { display: block; font-size: .74rem; color: var(--muted); margin-top: 2px; }
+    #voiceStatus[data-state="live"] { color: #256648; }
+    #voiceStatus[data-state="unavailable"] { color: #875134; }
+    #transcriptFeed { background: var(--soft); border: 1px solid #ebe6f3; border-radius: 9px; height: 204px; display: flex; flex-direction: column; align-items: start; overflow: auto; padding: 10px; }
+    .msg { max-width: 94%; padding: 9px 11px; border: 1px solid #e9e3f0; background: white; border-radius: 3px 10px 10px; margin-bottom: 8px; font-size: .86rem; }
+    .msg.user { align-self: end; background: #ede5ff; border-color: #e8dcff; border-radius: 10px 3px 10px 10px; }
+    .msg-label { color: #5c418c; font-size: .7rem; font-weight: 730; margin-bottom: 2px; }
+    .msg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .msg-meta { display: flex; gap: 4px; flex-wrap: wrap; }
+    .msg-meta button { min-height: 26px; font-size: .72rem; margin-top: 6px; padding: 3px 7px; }
+    .msg-meta .voted { background: #eee8ff; }
+    .composer { display: flex; gap: 7px; margin-top: 10px; }
+    .composer input { flex: 1; font-size: .87rem; }
+    .composer button { flex: none; min-width: 60px; }
+    .settings { display: flex; gap: 8px 11px; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 11px; font-size: .79rem; color: var(--muted); }
+    .settings select { width: auto; max-width: 100%; min-height: 32px; padding: 4px 7px; }
+    .settings label { display: flex; align-items: center; gap: 4px; }
+    input[type=checkbox] { accent-color: var(--primary); margin: 0; }
+    details { margin-top: 11px; font-size: .79rem; color: var(--muted); }
+    summary { cursor: pointer; width: fit-content; }
+    details button { margin-top: 8px; }
+    .danger { color: #972d4d; }
+
+    /* Account access, manual entry, and review */
+    .auth-page { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); background: white; }
+    .auth-art { min-height: 100%; position: relative; isolation: isolate; overflow: hidden; padding: clamp(30px, 5vw, 74px); display: flex; flex-direction: column; justify-content: space-between; align-items: start; gap: 335px; background: #160f2b; color: white; }
+    .auth-art::before { content: ""; position: absolute; z-index: -2; inset: 14% 0 8%; background: var(--art) 72% 50% / cover no-repeat, radial-gradient(ellipse at 60% 50%, #4c338d, #160f2b 75%); }
+    .auth-art::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#160f2b 11%, transparent 36%, transparent 56%, #160f2b 91%); }
+    .auth-art p { position: relative; max-width: 11.5em; color: #f4ecff; font-size: clamp(2.15rem, 4.8vw, 4.15rem); font-weight: 710; letter-spacing: -.06em; line-height: 1.07; }
+    .auth-form-area { display: grid; align-items: center; justify-items: center; padding: clamp(24px, 5vw, 60px); }
+    .auth-box { width: min(100%, 390px); }
+    .auth-mobile-brand { display: none; }
+    .auth-box > p { color: var(--muted); margin: 10px 0 23px; }
+    .auth-box label, dialog label { display: grid; gap: 6px; margin: 12px 0; color: var(--ink); font-size: .87rem; font-weight: 640; }
+    .auth-box input, dialog input, dialog select { font-weight: 450; }
+    .auth-box button { width: 100%; min-height: 42px; margin-top: 8px; }
+    #notice, #formError { font-size: .85rem; color: #952648; overflow-wrap: anywhere; }
+    #notice:not(:empty), #formError:not(:empty) { margin: 8px 0; }
+    #pendingCard { display: none; }
+    #pendingCard.active { position: fixed; z-index: 5; bottom: 16px; left: 50%; transform: translateX(-50%); width: min(calc(100% - 28px), 730px); display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 14px; border: 1px solid #c5b2ee; border-radius: 12px; background: #fcfaff; box-shadow: 0 9px 42px #2918483a; }
+    #pendingCard > div { flex: 1 1 250px; }
+    #pendingSummary { color: var(--muted); font-size: .82rem; margin-top: 3px; overflow-wrap: anywhere; }
+    dialog { width: min(calc(100% - 30px), 450px); padding: 22px; border: 1px solid var(--line); border-radius: 15px; color: var(--ink); background: white; box-shadow: 0 20px 75px #20113738; }
+    dialog::backdrop { background: #1b142c81; }
+    dialog fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+    #review { width: 100%; margin-top: 5px; }
+
+    @media (max-width: 1080px) {
+      .workspace { grid-template-columns: 182px minmax(0, 1fr); }
+      .sidebar { padding-inline: 12px; }
+      .panels { gap: 11px; }
+      .card { padding: 14px; }
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar { position: static; min-height: auto; padding: 11px 20px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+      .sidebar .brand { margin: 0; }
+      .nav-caption { display: none; }
+      .nav-links { display: flex; gap: 3px; }
+      .nav-links a { min-height: 39px; padding: 0 8px; }
+      .topbar { min-height: 54px; }
+    }
+    @media (max-width: 650px) {
+      .panels { grid-template-columns: 1fr; }
+      .auth-page { grid-template-columns: 1fr; }
+      .auth-art { display: none; }
+      .auth-mobile-brand { display: inline-flex; margin-bottom: 26px; }
+      .stats { gap: 7px; }
+      .stats article { padding: 10px; grid-template-columns: 1fr; align-content: start; }
+      .stat-icon { grid-column: auto; grid-row: 1; width: 27px; height: 27px; font-size: .87rem; margin-bottom: 2px; }
+      .stats small { font-size: .73rem; line-height: 1.18; }
+      .stats strong { font-size: clamp(1rem, 4.1vw, 1.5rem); }
+      .hero-art { left: 34%; opacity: .78; }
+      .hero::after { background: linear-gradient(90deg, #160f2b 29%, #160f2bd9 48%, #160f2b55 100%); }
+      .hero-content { max-width: 86%; }
+    }
+    @media (max-width: 455px) {
+      .sidebar { flex-direction: column; align-items: start; padding-inline: 15px; gap: 8px; }
+      .nav-links { width: 100%; }
+      .nav-links a { flex: 1; justify-content: center; gap: 5px; padding-inline: 4px; font-size: .79rem; }
+      .topbar, .shell { padding-inline: 14px; }
+      .breadcrumb > span { display: none; }
+      .account button { margin-left: 1px; padding-inline: 8px; }
+      .account > span:last-of-type { max-width: 11ch; }
+      .intro { align-items: center; gap: 8px; margin-top: 20px; }
+      .intro h1 { font-size: clamp(1.56rem, 6.4vw, 2rem); }
+      .intro button { min-height: 40px; padding-inline: 8px; font-size: .76rem; }
+      .business-date { font-size: .73rem; }
+      .head { gap: 7px; }
+      .head button { font-size: .78rem; padding-inline: 8px; }
+      .head h2 { font-size: 1.16rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. Sign-In / Create Account -->
+  <section id="authView" class="auth-page" hidden>
+    <div class="auth-art">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>KhataVoice</a>
+      <p>Bookkeeping for the way you speak.</p>
+    </div>
+    <main class="auth-form-area">
+      <div class="auth-box">
+        <a class="brand auth-mobile-brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>KhataVoice</a>
+        <h1 id="authHeading">Sign in</h1>
+        <p>Access your shop ledger and conversations.</p>
+        <form id="credentials">
+          <label>Username<input name="username" required minlength="3" maxlength="80" autocapitalize="none" autocomplete="username"></label>
+          <label>Password<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="current-password"></label>
+          <p id="notice" role="alert"></p>
+          <button class="dark" id="authSubmitBtn">Sign in</button>
+        </form>
+        <button id="authToggle" type="button">Create an account</button>
+      </div>
+    </main>
+  </section>
+
+  <!-- 2. Main Shopkeeper Workspace -->
+  <div id="appView" class="workspace" hidden>
+    <a class="skip-link" href="#overview">Skip to ledger</a>
+    <aside class="sidebar">
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>KhataVoice</a>
+      <div class="nav-caption">Workspace</div>
+      <nav class="nav-links" aria-label="Workspace sections">
+        <a href="#overview" aria-current="location"><span class="nav-icon icon-overview" aria-hidden="true"></span>Overview</a>
+        <a href="#accounts"><span class="nav-icon icon-accounts" aria-hidden="true"></span>Accounts</a>
+        <a href="#assistant"><span class="nav-icon icon-chat" aria-hidden="true"></span>Assistant</a>
+      </nav>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="currentSection">Overview</strong></div>
+        <div class="account"><span class="account-avatar" id="accountAvatar" aria-hidden="true"></span><span id="accountName"></span><button id="signOut" class="quiet-button">Sign out</button></div>
+      </header>
+
+      <main class="shell overview" id="overview" tabindex="-1">
+        <div class="intro">
+          <div><time class="business-date" id="businessDate" hidden></time><h1>Ledger overview</h1></div>
+          <button class="dark" onclick="openEditor('create_transaction')"><span class="action-icon" aria-hidden="true">+</span>Manual entry</button>
+        </div>
+
+        <section class="stats" aria-label="Ledger balances">
+          <article><div class="stat-icon" aria-hidden="true">₹</div><small>Total outstanding</small><strong id="sumTotal">—</strong></article>
+          <article><div class="stat-icon credit" aria-hidden="true">↗</div><small>Credit given today</small><strong id="sumGiven">—</strong></article>
+          <article><div class="stat-icon repayment" aria-hidden="true">↙</div><small>Repayments today</small><strong id="sumReceived">—</strong></article>
+        </section>
+
+        <section class="hero" aria-labelledby="voiceTitle">
+          <div class="hero-art" aria-hidden="true"></div>
+          <div class="hero-content">
+            <div class="eyebrow"><span class="voice-bars" aria-hidden="true"><i></i><i></i><i></i></span>Voice assistant</div>
+            <h2 id="voiceTitle">Talk to your ledger.</h2>
+            <p id="micHint">Record credit and repayments or check a balance by voice.</p>
+            <div class="hero-actions">
+              <button id="micBtn" disabled>
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                <span>Start live voice</span>
+              </button>
+              <button id="enableVoicePlayback" hidden>Enable voice playback</button>
+              <a href="#assistant" id="voiceFallback" class="voice-fallback" hidden>Open text assistant <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+        </section>
+
+        <div class="panels">
+          <section class="card" id="accounts">
+            <div class="head"><div class="head-title"><h2>Customer accounts</h2><span id="customerCount" class="count">0</span></div><button onclick="openEditor('create_customer')"><span class="action-icon" aria-hidden="true">+</span>Add customer</button></div>
+            <label class="search-field"><input id="customerSearch" type="search" aria-label="Search customers" placeholder="Search name, nickname or phone" oninput="filterCustomers()"></label>
+            <div class="columns"><span>Customer</span><span>Balance</span></div>
+            <div id="customerList"><p class="customer-empty">Loading accounts…</p></div>
+            <div class="entries">
+              <h3>Transactions</h3>
+              <div class="date-bar" role="group" aria-label="Filter transactions by date">
+                <label>From<input id="fromDate" type="date" onchange="applyDateFilter()"></label>
+                <label>To<input id="toDate" type="date" onchange="applyDateFilter()"></label>
+                <button type="button" onclick="showTodayTransactions()">Today</button>
+                <button type="button" onclick="clearDateFilter()">Clear</button>
+              </div>
+              <div id="txnBox" aria-live="polite">Select an account or pick a date to view entries.</div>
+            </div>
+          </section>
+
+          <section class="card" id="assistant">
+            <div class="head">
+              <div class="assistant-heading"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><div><h2>Assistant</h2><small id="voiceStatus" aria-live="polite">Checking voice availability</small></div></div>
+              <button onclick="newSession()">New chat</button>
+            </div>
+            <div id="transcriptFeed" role="log" aria-label="Assistant conversation" tabindex="0"><div class="msg assistant"><div class="msg-label">KhataVoice</div><div class="msg-body">Namaste! Whose ledger would you like to update?</div></div></div>
+            <form class="composer" onsubmit="sendTextFallback(event)"><input id="textInput" aria-label="Message" placeholder="Ask about your ledger…" required><button class="dark">Send</button></form>
+            <div class="settings">
+              <select id="languageSelect" aria-label="Assistant language">
+                <option value="auto" selected>Auto-detect language</option>
+                <option value="hi-IN">Hinglish / Hindi</option>
+                <option value="kn-IN">Kannada</option>
+                <option value="ta-IN">Tamil</option>
+                <option value="te-IN">Telugu</option>
+                <option value="mr-IN">Marathi</option>
+                <option value="bn-IN">Bengali</option>
+                <option value="gu-IN">Gujarati</option>
+                <option value="ml-IN">Malayalam</option>
+                <option value="en-IN">English (India)</option>
+              </select>
+              <label><input type="checkbox" id="autoPlayCheck" checked> Voice replies</label>
+            </div>
+            <details><summary>More actions</summary><button onclick="sendChatMessage('Give daily summary')">Ask for daily summary</button> <button class="danger" onclick="clearAllData()">Reset ledger</button></details>
+          </section>
+        </div>
+
+        <section id="pendingCard" role="region" aria-label="Pending change">
+          <div><b>Review change</b><p id="pendingSummary"></p></div>
+          <button onclick="confirmPending('cancel')">Cancel</button>
+          <button class="dark" onclick="confirmPending('confirm')">Confirm</button>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="entryForm">
+        <div class="dialog-head"><h2 id="editorTitle"></h2><button type="button" aria-label="Close" onclick="editor.close()">×</button></div>
+        <label id="nameField">Customer name<input name="customerName" maxlength="120"></label>
+        <label id="pickField">Customer<select name="customer"></select></label>
+        <fieldset id="entryFields">
+          <label>Entry type<select name="direction"><option value="GIVEN">Credit given · Udhar</option><option value="RECEIVED">Repayment · Jama</option></select></label>
+          <label>Amount (₹)<input name="amount" type="number" min=".01" step=".01" required></label>
+          <label>Note (optional)<input name="note" maxlength="240"></label>
+        </fieldset>
+        <p id="formError" role="alert"></p>
+        <button class="dark" id="review">Review change</button>
+      </form>
+    </dialog>
+  </div>
+
+  <script>
+    const LIVEKIT_TOPIC = "khatavoice.turn";
+    let workspaceSessionKey = "khata_session_default";
+    let sessionId = "";
+    let activePendingAction = null;
+    let allCustomers = [];
+    let selectedCustomerId = null;
+    let liveRoom = null;
+    let liveKitScript = null;
+
+    const navLinks = Array.from(document.querySelectorAll(".nav-links a"));
+    function updateNavigation() {
+      const current = navLinks.find(link => link.hash === location.hash) || navLinks[0];
+      for (const link of navLinks) {
+        if (link === current) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+      document.getElementById("currentSection").textContent = current.textContent.trim();
+    }
+    window.addEventListener("hashchange", updateNavigation);
+    updateNavigation();
+
+    // -------------------
+    // 1. Authentication
+    // -------------------
+    (function setupAuthForm() {
+      const form = document.getElementById("credentials");
+      let register = false;
+      document.getElementById("authToggle").onclick = () => {
+        register = !register;
+        const title = register ? "Create account" : "Sign in";
+        document.getElementById("authHeading").textContent = title;
+        document.getElementById("authSubmitBtn").textContent = title;
+        document.getElementById("authToggle").textContent = register ? "Already registered? Sign in" : "Create an account";
+        form.elements.password.autocomplete = register ? "new-password" : "current-password";
+        document.getElementById("notice").textContent = register ? "Choose a password with at least 10 characters." : "";
+      };
+
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("authSubmitBtn");
+        btn.disabled = true;
+        try {
+          const response = await fetch(register ? "/auth/register" : "/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.fromEntries(new FormData(form))),
+          });
+          if (!response.ok) {
+            const data = await response.json();
+            throw Error(typeof data.detail === "string" ? data.detail : "Check your username and password.");
+          }
+          const session = await fetch("/auth/me", { cache: "no-store" });
+          if (session.status === 401) throw new Error("Your browser did not save the sign-in cookie.");
+          if (!session.ok) throw new Error("Could not verify your sign-in. Try again.");
+          try { localStorage.setItem("khata_auth_change", String(Date.now())); } catch {}
+          location.replace("/");
+        } catch (error) {
+          document.getElementById("notice").textContent = error.message;
+        } finally {
+          btn.disabled = false;
+        }
+      };
+    })();
+
+    // -------------------
+    // 2. LiveKit Voice Call
+    // -------------------
+    const liveVoiceButton = document.getElementById("micBtn");
+    const liveVoiceHint = document.getElementById("micHint");
+    const playbackButton = document.getElementById("enableVoicePlayback");
+    const voiceFallback = document.getElementById("voiceFallback");
+
+    function setVoiceStatus(text) {
+      const el = document.getElementById("voiceStatus");
+      el.textContent = text;
+      el.dataset.state = text === "Live voice" ? "live" : text.toLowerCase().includes("unavailable") ? "unavailable" : "idle";
+    }
+
+    function describeLiveVoice(message, status = "Ready to listen") {
+      liveVoiceHint.textContent = message;
+      setVoiceStatus(status);
+    }
+
+    function showTextFallback(message, detail = "") {
+      liveVoiceButton.hidden = true;
+      voiceFallback.hidden = false;
+      liveVoiceHint.title = detail;
+      describeLiveVoice(message, "Voice unavailable");
+    }
+
+    function loadLiveKit() {
+      if (window.LivekitClient) return Promise.resolve(window.LivekitClient);
+      if (!liveKitScript) {
+        liveKitScript = new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/livekit-client@2.26.2/dist/livekit-client.umd.min.js";
+          script.integrity = "sha384-ZrKjU9ULBPICOxqGHDfsyEAoLG0E4n77bGyLEOUUY016H9IrUevRgvF5oKF3yQhc";
+          script.crossOrigin = "anonymous";
+          script.onload = () => window.LivekitClient ? resolve(window.LivekitClient) : reject(new Error("LiveKit failed to load."));
+          script.onerror = () => reject(new Error("Could not load LiveKit."));
+          document.head.append(script);
+        }).catch(err => { liveKitScript = null; throw err; });
+      }
+      return liveKitScript;
+    }
+
+    async function disconnectLiveVoice() {
+      if (!liveRoom) return;
+      const room = liveRoom;
+      liveRoom = null;
+      room.controller.abort();
+      for (const audio of room.audio.values()) audio.remove();
+      playbackButton.hidden = true;
+      liveVoiceButton.classList.remove("recording");
+      liveVoiceButton.querySelector("span").textContent = "Start live voice";
+      describeLiveVoice("Start a call and speak naturally.");
+      await room.connection?.disconnect();
+    }
+
+    function waitForAgent(connection, RoomEvent, signal, onEvent) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("The voice assistant did not become ready. Try again.")), 30000);
+        signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("Call closed", "AbortError"));
+        }, { once: true });
+
+        connection.on(RoomEvent.DataReceived, (bytes, participant, _kind, topic) => {
+          if (signal.aborted || topic !== LIVEKIT_TOPIC || !participant?.isAgent) return;
+          try {
+            const packet = JSON.parse(new TextDecoder().decode(bytes));
+            if (packet.event === "ready") {
+              clearTimeout(timer);
+              resolve();
+            } else {
+              onEvent(packet);
+            }
+          } catch (err) {
+            console.error("LiveKit message could not be read", err);
+          }
+        });
+      });
+    }
+
+    async function toggleLiveVoice() {
+      if (liveRoom) {
+        await disconnectLiveVoice();
+        return;
+      }
+      const room = { controller: new AbortController(), audio: new Map() };
+      liveRoom = room;
+      const signal = room.controller.signal;
+      const language = document.getElementById("languageSelect").value;
+      liveVoiceButton.querySelector("span").textContent = "End call";
+      describeLiveVoice("Connecting to LiveKit…", "Connecting");
+
+      try {
+        const [res, { Room, RoomEvent, Track }] = await Promise.all([
+          fetch("/livekit/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: sessionId,
+              language,
+              reviewed_action_id: activePendingAction?.action_id ?? null,
+            }),
+            signal,
+          }),
+          loadLiveKit(),
+        ]);
+        const config = await res.json();
+        if (!res.ok) throw new Error(typeof config.detail === "string" ? config.detail : "Could not start the call.");
+        if (signal.aborted) return;
+
+        const connection = room.connection = new Room();
+        connection.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+          if (track.kind !== Track.Kind.Audio || !participant.isAgent) return;
+          const audio = track.attach();
+          audio.muted = !document.getElementById("autoPlayCheck").checked;
+          document.body.append(audio);
+          room.audio.set(track, audio);
+        });
+        connection.on(RoomEvent.TrackUnsubscribed, track => {
+          room.audio.get(track)?.remove();
+          track.detach();
+          room.audio.delete(track);
+        });
+        connection.on(RoomEvent.AudioPlaybackStatusChanged, () => {
+          if (!signal.aborted) playbackButton.hidden = connection.canPlaybackAudio;
+        });
+        connection.on(RoomEvent.Disconnected, async () => {
+          if (!signal.aborted) {
+            await disconnectLiveVoice();
+            describeLiveVoice("Call disconnected. Start another call to continue.");
+          }
+        });
+
+        const ready = waitForAgent(connection, RoomEvent, signal, packet => {
+          if (packet.event === "transcript") {
+            appendMessage("user", packet.text);
+            describeLiveVoice("Checking your ledger…", "Thinking");
+          } else if (packet.event === "result") {
+            handleAgentResponse(packet.result).catch(console.error);
+            describeLiveVoice("Speak to continue or end the call.", "Live voice");
+          } else if (packet.event === "error") {
+            appendMessage("assistant", packet.message);
+            if (packet.disconnect) disconnectLiveVoice();
+          }
+        });
+
+        await Promise.all([connection.connect(config.url, config.token), ready]);
+        if (signal.aborted) return;
+
+        connection.startAudio().catch(() => { if (!signal.aborted) playbackButton.hidden = false; });
+        await connection.localParticipant.setMicrophoneEnabled(true);
+        if (signal.aborted) {
+          await connection.disconnect();
+          return;
+        }
+        liveVoiceButton.classList.add("recording");
+        describeLiveVoice("Speak to continue or end the call.", "Live voice");
+      } catch (err) {
+        if (signal.aborted) return;
+        await disconnectLiveVoice();
+        describeLiveVoice(err.message, "Call unavailable");
+      }
+    }
+
+    playbackButton.addEventListener("click", async () => {
+      const connection = liveRoom?.connection;
+      if (connection) {
+        try { await connection.startAudio(); } finally { playbackButton.hidden = connection.canPlaybackAudio; }
+      }
+    });
+    document.getElementById("autoPlayCheck").addEventListener("change", e => {
+      for (const audio of liveRoom?.audio.values() || []) audio.muted = !e.target.checked;
+    });
+    document.getElementById("languageSelect").addEventListener("change", disconnectLiveVoice);
+    window.addEventListener("pagehide", disconnectLiveVoice);
+    liveVoiceButton.addEventListener("click", toggleLiveVoice);
+
+    // -------------------
+    // 3. Chat & SSE Stream
+    // -------------------
+    function getOrCreateSessionId() {
+      try {
+        const saved = localStorage.getItem(workspaceSessionKey);
+        if (saved) return saved;
+        const fresh = "shop-" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(workspaceSessionKey, fresh);
+        return fresh;
+      } catch {
+        return "shop-" + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function newSession() {
+      disconnectLiveVoice();
+      sessionId = "shop-" + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem(workspaceSessionKey, sessionId); } catch {}
+      document.getElementById("transcriptFeed").innerHTML =
+        '<div class="msg assistant"><div class="msg-label">KhataVoice</div><div class="msg-body">Naya session shuru ho gaya. Type a message or start a voice call.</div></div>';
+      renderPending(null);
+    }
+
+    function createMessageBubble(role, text, author = role === "user" ? "You" : "KhataVoice") {
+      const feed = document.getElementById("transcriptFeed");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      const label = document.createElement("div");
+      label.className = "msg-label";
+      label.textContent = author;
+      const textSpan = document.createElement("div");
+      textSpan.className = "msg-body";
+      textSpan.textContent = text;
+      div.append(label, textSpan);
+      feed.append(div);
+      feed.scrollTop = feed.scrollHeight;
+      return { div, textSpan };
+    }
+
+    function finalizeAssistantBubble(bubble, text, meta = {}) {
+      const feed = document.getElementById("transcriptFeed");
+      bubble.textSpan.textContent = text;
+      if (meta.runId) {
+        const metaRow = document.createElement("div");
+        metaRow.className = "msg-meta";
+        const upBtn = document.createElement("button");
+        upBtn.textContent = "👍 Helpful";
+        upBtn.onclick = () => sendFeedback(meta.runId, 1.0, upBtn);
+        const downBtn = document.createElement("button");
+        downBtn.textContent = "👎 Fix";
+        downBtn.onclick = () => sendFeedback(meta.runId, 0.0, downBtn);
+        metaRow.append(upBtn, downBtn);
+        bubble.div.append(metaRow);
+      }
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function appendMessage(role, text, meta = {}) {
+      const bubble = createMessageBubble(role, text);
+      if (role === "assistant") finalizeAssistantBubble(bubble, text, meta);
+    }
+
+    function renderPending(pending) {
+      activePendingAction = pending;
+      const card = document.getElementById("pendingCard");
+      const summary = document.getElementById("pendingSummary");
+      if (pending && pending.status === "PENDING") {
+        const prev = pending.preview || {};
+        summary.textContent = `${prev.summary || pending.tool_name} — Balance: ₹${prev.current_balance ?? 0} → ₹${prev.new_balance ?? 0}`;
+        card.classList.add("active");
+      } else {
+        card.classList.remove("active");
+        summary.textContent = "";
+      }
+    }
+
+    async function handleAgentResponse(data, existingBubble = null) {
+      const meta = { runId: data.run_id };
+      if (existingBubble) finalizeAssistantBubble(existingBubble, data.assistant_text, meta);
+      else appendMessage("assistant", data.assistant_text, meta);
+      renderPending(data.pending_action);
+      await refreshLedger();
+    }
+
+    async function consumeSseStream(response, bubble) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "", streamedText = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split("\n\n");
+        buffer = frames.pop();
+
+        for (const frame of frames) {
+          const lines = frame.split("\n");
+          const event = lines.find(l => l.startsWith("event: "))?.slice(7);
+          const data = lines.find(l => l.startsWith("data: "))?.slice(6);
+          if (!data) continue;
+          const payload = JSON.parse(data);
+          if (event === "status" && !streamedText) bubble.textSpan.textContent = payload.message;
+          else if (event === "text_chunk") { streamedText += payload.delta || ""; bubble.textSpan.textContent = streamedText; }
+          else if (event === "result") { await handleAgentResponse(payload, bubble); return; }
+        }
+      }
+      throw new Error("The connection closed before the reply finished.");
+    }
+
+    async function sendTextFallback(event) {
+      event.preventDefault();
+      const input = document.getElementById("textInput");
+      const message = input.value.trim();
+      if (!message) return;
+      input.value = "";
+      await sendChatMessage(message);
+    }
+
+    async function sendChatMessage(message) {
+      appendMessage("user", message);
+      const bubble = createMessageBubble("assistant", "Soch rahi hoon...", "KhataVoice • Priya");
+      try {
+        const res = await fetch("/chat/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: sessionId,
+            message,
+            reviewed_action_id: activePendingAction?.action_id ?? null,
+            language: document.getElementById("languageSelect").value,
+          }),
+        });
+        if (!res.ok) throw new Error("Chat request failed.");
+        await consumeSseStream(res, bubble);
+      } catch (err) {
+        finalizeAssistantBubble(bubble, err.message);
+      }
+    }
+
+    async function confirmPending(decision) {
+      if (!activePendingAction) return;
+      const thread = sessionId;
+      const buttons = document.querySelectorAll("#pendingCard button");
+      buttons.forEach(button => button.disabled = true);
+      try {
+        const res = await fetch("/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: thread,
+            action_id: activePendingAction.action_id,
+            decision,
+            language: document.getElementById("languageSelect").value,
+          }),
+        });
+        if (!res.ok) throw new Error("Could not complete this draft. Try again to check its status.");
+        const data = await res.json();
+        if (sessionId === thread) await handleAgentResponse(data);
+      } catch (err) {
+        if (sessionId === thread) appendMessage("assistant", err.message);
+      } finally {
+        buttons.forEach(button => button.disabled = false);
+      }
+    }
+
+    async function sendFeedback(runId, score, btn) {
+      btn.classList.add("voted");
+      await fetch("/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ run_id: runId, session_id: sessionId, score, key: "user_satisfaction" }),
+      });
+    }
+
+    // -------------------
+    // 4. Ledger & Manual Modal
+    // -------------------
+    const money = v => Number(v || 0).toLocaleString("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const initials = name => (name || "?").split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+
+    function renderCustomers(customers) {
+      const list = document.getElementById("customerList");
+      list.replaceChildren();
+      if (!customers.length) {
+        const empty = document.createElement("p");
+        empty.className = "customer-empty";
+        empty.textContent = allCustomers.length ? "No matching customers." : "Add your first customer to start the ledger.";
+        list.append(empty);
+      }
+      for (const c of customers) {
+        const row = document.createElement("button");
+        row.className = "cust-row" + (selectedCustomerId === c.id ? " selected" : "");
+        row.setAttribute("aria-pressed", String(selectedCustomerId === c.id));
+        const traits = [c.nickname, c.phone, c.notes, ...Object.values(c.details || {})].filter(Boolean).join(" · ");
+        for (const [cls, txt] of [["avatar", initials(c.name)], ["cust-name", c.name], ["cust-nick", traits || "—"], ["cust-bal", money(c.current_balance)]]) {
+          const cell = document.createElement("span");
+          cell.className = cls;
+          cell.textContent = txt;
+          row.append(cell);
+        }
+        row.onclick = () => {
+          selectedCustomerId = c.id;
+          filterCustomers();
+          loadCustomerTransactions(c.id, c.display_name);
+        };
+        list.append(row);
+      }
+    }
+
+    function filterCustomers() {
+      const q = (document.getElementById("customerSearch").value || "").toLowerCase().trim();
+      renderCustomers(
+        q
+          ? allCustomers.filter(c =>
+              `${c.name} ${c.nickname || ""} ${c.phone || ""} ${c.notes || ""} ${Object.entries(c.details || {}).flat().join(" ")}`
+                .toLowerCase()
+                .includes(q)
+            )
+          : allCustomers
+      );
+    }
+
+    async function refreshLedger() {
+      const [custRes, sumRes] = await Promise.all([fetch("/customers"), fetch("/summary")]);
+      const custData = await custRes.json();
+      const sumData = await sumRes.json();
+      document.getElementById("sumGiven").textContent = money(sumData.total_given_udhar);
+      document.getElementById("sumReceived").textContent = money(sumData.total_received_jama);
+      document.getElementById("sumTotal").textContent = money(sumData.total_market_udhar_outstanding);
+      if (sumData.date) {
+        const date = document.getElementById("businessDate");
+        date.dateTime = sumData.date;
+        date.textContent = new Date(`${sumData.date}T00:00:00+05:30`).toLocaleDateString("en-IN", {
+          weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata",
+        });
+        date.hidden = false;
+      }
+      allCustomers = custData.customers || [];
+      document.getElementById("customerCount").textContent = allCustomers.length;
+      const selected = allCustomers.find(c => c.id === selectedCustomerId);
+      if (selected) await loadCustomerTransactions(selected.id, selected.display_name);
+      else if (document.getElementById("fromDate").value || document.getElementById("toDate").value) await loadTransactionsByDate();
+      filterCustomers();
+    }
+
+    async function clearAllData() {
+      if (!confirm("Clear all khata customers and entries?")) return;
+      await fetch("/reset", { method: "POST" });
+      selectedCustomerId = null;
+      document.getElementById("txnBox").textContent = "Select an account or pick a date to view entries.";
+      newSession();
+      await refreshLedger();
+    }
+
+    function dateFilterParams() {
+      const from = document.getElementById("fromDate").value;
+      const to = document.getElementById("toDate").value;
+      const params = new URLSearchParams({ include_void: "true" });
+      if (from) params.set("start_date", from);
+      if (to) params.set("end_date", to);
+      return { from, to, query: params.toString() };
+    }
+
+    function formatTxnDate(t) {
+      if (!t.created_at) return t.date || "";
+      const d = new Date(t.created_at);
+      return Number.isNaN(d.getTime()) ? (t.date || "") : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+    }
+
+    function renderTransactionList(box, heading, transactions, summaryText = "") {
+      box.replaceChildren();
+      const title = document.createElement("h3");
+      title.textContent = heading;
+      box.append(title);
+      if (summaryText) {
+        const summary = document.createElement("div");
+        summary.className = "txn-summary";
+        summary.textContent = summaryText;
+        box.append(summary);
+      }
+      if (!transactions?.length) {
+        box.append("No entries found.");
+        return;
+      }
+      for (const t of transactions) {
+        const row = document.createElement("div");
+        row.className = "txn-item";
+        const label = document.createElement("span");
+        label.textContent = [
+          formatTxnDate(t),
+          t.customer_name,
+          t.type === "GIVEN" ? "Credit" : "Repayment",
+          t.note,
+          t.status === "VOID" ? "Voided" : "",
+        ].filter(Boolean).join(" · ");
+        const amount = document.createElement("strong");
+        amount.textContent = money(t.amount);
+        row.append(label, amount);
+        if (t.status === "ACTIVE") {
+          const edit = document.createElement("button");
+          edit.textContent = "Edit";
+          edit.onclick = () => openEditor("update_transaction", t);
+          row.append(edit);
+        }
+        box.append(row);
+      }
+    }
+
+    async function loadTransactionsByDate(offset = 0, customerId = null, displayName = "Ledger") {
+      const { from, to, query } = dateFilterParams();
+      const limit = 50;
+      const customerQuery = customerId ? `&customer_id=${encodeURIComponent(customerId)}` : "";
+      const res = await fetch(`/transactions?${query}&limit=${limit}&offset=${offset}${customerQuery}`);
+      const data = await res.json();
+      const box = document.getElementById("txnBox");
+      if (selectedCustomerId !== customerId || dateFilterParams().query !== query) return;
+      if (!res.ok) {
+        box.textContent = data.detail || "Could not load transactions.";
+        return;
+      }
+      const rangeLabel = from || to ? `${data.start_date} to ${data.end_date}` : `Today (${data.start_date})`;
+      const summary = `${data.total_count} entries · Given ${money(data.total_given_udhar)} · Received ${money(data.total_received_jama)}`;
+      renderTransactionList(box, `${displayName} · ${rangeLabel}`, data.transactions, summary);
+      if (offset > 0 || offset + data.count < data.total_count) {
+        const pages = document.createElement("div");
+        pages.className = "pagination";
+        for (const [label, nextOffset, disabled] of [
+          ["Previous", Math.max(0, offset - limit), offset === 0],
+          ["Next", offset + limit, offset + data.count >= data.total_count],
+        ]) {
+          const button = document.createElement("button");
+          button.textContent = label;
+          button.disabled = disabled;
+          button.onclick = () => loadTransactionsByDate(nextOffset, customerId, displayName);
+          pages.append(button);
+        }
+        box.append(pages);
+      }
+    }
+
+    async function applyDateFilter() {
+      const selected = allCustomers.find(c => c.id === selectedCustomerId);
+      if (selected) return loadCustomerTransactions(selected.id, selected.display_name);
+      return loadTransactionsByDate();
+    }
+
+    async function showTodayTransactions() {
+      selectedCustomerId = null;
+      const today = new Date().toLocaleDateString("en-CA");
+      document.getElementById("fromDate").value = today;
+      document.getElementById("toDate").value = today;
+      filterCustomers();
+      await loadTransactionsByDate();
+    }
+
+    async function clearDateFilter() {
+      document.getElementById("fromDate").value = "";
+      document.getElementById("toDate").value = "";
+      const selected = allCustomers.find(c => c.id === selectedCustomerId);
+      if (selected) return loadCustomerTransactions(selected.id, selected.display_name);
+      document.getElementById("txnBox").textContent = "Select an account or pick a date to view entries.";
+    }
+
+    async function loadCustomerTransactions(customerId, displayName) {
+      const { from, to, query } = dateFilterParams();
+      if (from || to) return loadTransactionsByDate(0, customerId, displayName);
+      const res = await fetch(`/customers/${customerId}/transactions?${query}`);
+      const data = await res.json();
+      const box = document.getElementById("txnBox");
+      if (selectedCustomerId !== customerId || dateFilterParams().query !== query) return;
+      if (!res.ok) {
+        box.textContent = data.detail || "Could not load transactions.";
+        return;
+      }
+      renderTransactionList(box, displayName, data.transactions);
+    }
+
+    const editor = document.getElementById("editor");
+    const entryForm = document.getElementById("entryForm");
+    const fields = entryForm.elements;
+    let editorMode, editingId;
+
+    function openEditor(mode, transaction) {
+      editorMode = mode;
+      editingId = transaction?.id;
+      entryForm.reset();
+      const creating = mode === "create_customer";
+      const picking = mode === "create_transaction";
+      document.getElementById("editorTitle").textContent = creating ? "Add customer" : picking ? "Manual entry" : "Edit entry";
+      document.getElementById("nameField").hidden = !creating;
+      document.getElementById("pickField").hidden = !picking;
+      fields.customerName.required = creating;
+      fields.customer.required = picking;
+      const group = document.getElementById("entryFields");
+      group.hidden = group.disabled = creating;
+      fields.customer.replaceChildren(
+        new Option("Choose a customer", ""),
+        ...allCustomers.map(c => new Option(c.display_name, c.id))
+      );
+      fields.customer.value = selectedCustomerId || "";
+      if (transaction) {
+        fields.amount.value = transaction.amount;
+        fields.direction.value = transaction.type;
+        fields.note.value = transaction.note || "";
+      }
+      document.getElementById("formError").textContent =
+        picking && !allCustomers.length ? "Add a customer before recording an entry." : "";
+      editor.showModal();
+    }
+
+    entryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("review");
+      btn.disabled = true;
+      try {
+        const payload = editorMode === "create_customer"
+          ? { name: fields.customerName.value.trim() }
+          : {
+              amount: fields.amount.value,
+              type: fields.direction.value,
+              note: fields.note.value,
+              ...(editingId ? { transaction_id: editingId } : { customer_id: fields.customer.value }),
+            };
+        const res = await fetch("/manual-entry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, tool_name: editorMode, payload }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw Error(typeof data.detail === "string" ? data.detail : "Check the entry details.");
+        editor.close();
+        renderPending(data);
+        document.querySelector("#pendingCard button").focus();
+      } catch (err) {
+        document.getElementById("formError").textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // -------------------
+    // 5. Boot Session
+    // -------------------
+    (async function boot() {
+      const response = await fetch("/auth/me", { cache: "no-store" });
+      if (!response.ok) {
+        document.getElementById("authView").hidden = false;
+        return;
+      }
+      const account = await response.json();
+      document.getElementById("appView").hidden = false;
+      workspaceSessionKey = "khata_session_" + account.id;
+      sessionId = getOrCreateSessionId();
+      document.getElementById("accountName").textContent = account.username;
+      document.getElementById("accountAvatar").textContent = initials(account.username);
+
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = async (input, options = {}) => {
+        if (typeof input === "string" && input.startsWith("/") && !input.startsWith("/auth/") && input !== "/health") {
+          options.headers = new Headers(options.headers);
+          options.headers.set("X-Workspace-Account", account.id);
+        }
+        const result = await nativeFetch(input, options);
+        if (result.status === 401 || (result.status === 409 && options.headers?.get?.("X-Workspace-Account"))) {
+          location.replace("/");
+        }
+        return result;
+      };
+
+      document.getElementById("signOut").onclick = async () => {
+        const button = document.getElementById("signOut");
+        button.disabled = true;
+        try {
+          const r = await fetch("/auth/logout", { method: "POST" });
+          if (!r.ok) throw new Error("Sign-out failed.");
+          disconnectLiveVoice().catch(console.error);
+          try { localStorage.setItem("khata_auth_change", String(Date.now())); } catch {}
+          location.replace("/");
+        } catch {
+          button.textContent = "Retry sign out";
+          button.disabled = false;
+        }
+      };
+
+      window.addEventListener("storage", e => { if (e.key === "khata_auth_change") location.replace("/"); });
+      window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+
+      fetch("/health")
+        .then(r => (r.ok ? r.json() : null))
+        .then(status => {
+          if (status?.livekit_voice) {
+            liveVoiceButton.disabled = false;
+            describeLiveVoice("Record credit and repayments or check a balance by voice.");
+            loadLiveKit().catch(() => {});
+          } else {
+            showTextFallback("Live voice is unavailable. You can still use the text assistant.", status?.livekit_setup_error);
+          }
+        })
+        .catch(() => showTextFallback("Could not check voice availability. The text assistant is still available."));
+
+      Promise.all([
+        fetch(`/history/${encodeURIComponent(sessionId)}`),
+        fetch(`/pending/${encodeURIComponent(sessionId)}`),
+      ])
+        .then(async ([histRes, pendRes]) => {
+          if (histRes.ok) {
+            const hist = await histRes.json();
+            if (hist.messages?.length) {
+              const feed = document.getElementById("transcriptFeed");
+              feed.innerHTML = "";
+              for (const m of hist.messages) appendMessage(m.role === "user" ? "user" : "assistant", m.content, {});
+            }
+          }
+          if (pendRes.ok) renderPending((await pendRes.json()).pending_action || null);
+        })
+        .catch(() => {});
+
+      await refreshLedger();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+data/
+*.db
+*.sqlite
+.pytest_cache/
+.deepeval/
+evals/results/
+logs/
+mlruns/
+mlflow.db
+
+recordings/
+pilot/

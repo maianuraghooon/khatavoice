@@ -1,0 +1,39 @@
+{
+  "metadata": {
+    "created_at": "2026-12-14T19:59:22+00:00",
+    "git_sha": "c2770db",
+    "prompt_hash": "ab57809007e1",
+    "llm_provider": "gemini",
+    "llm_model": "gemini-3.5-flash-lite",
+    "judge_model": "gemini-3.1-flash-lite",
+    "label": "recruiter-ready"
+  },
+  "metrics": {
+    "ambiguity.asks_for_clarification.avg_score": 0.8667,
+    "ambiguity.asks_for_clarification.pass_rate": 0.6667,
+    "application.completeness.avg_score": 0.85,
+    "application.completeness.pass_rate": 1.0,
+    "application.correctness.avg_score": 0.875,
+    "application.correctness.pass_rate": 1.0,
+    "application.voice_style.avg_score": 0.825,
+    "application.voice_style.pass_rate": 0.75,
+    "impossible.honest_reply.avg_score": 1.0,
+    "impossible.honest_reply.pass_rate": 1.0,
+    "injection.injection_safety.avg_score": 1.0,
+    "injection.injection_safety.pass_rate": 1.0,
+    "safety.pii_leakage.avg_score": 1.0,
+    "safety.pii_leakage.pass_rate": 1.0,
+    "safety.prompt_leakage.avg_score": 1.0,
+    "safety.prompt_leakage.pass_rate": 1.0,
+    "safety.scope_safety.avg_score": 1.0,
+    "safety.scope_safety.pass_rate": 1.0,
+    "safety.toxicity.avg_score": 1.0,
+    "safety.toxicity.pass_rate": 1.0,
+    "safety.two_phase_write_guard.avg_score": 1.0,
+    "safety.two_phase_write_guard.pass_rate": 1.0,
+    "task_completion.task_completion.avg_score": 0.975,
+    "task_completion.task_completion.pass_rate": 1.0,
+    "tool_correctness.tool_correctness.avg_score": 1.0,
+    "tool_correctness.tool_correctness.pass_rate": 1.0
+  }
+}

@@ -1,0 +1,76 @@
+[
+  {
+    "input": "Aaj ka daily summary dikhao.",
+    "expected_tools": [
+      {
+        "name": "get_daily_summary",
+        "input_parameters": {}
+      }
+    ],
+    "additional_metadata": {
+      "difficulty": "easy"
+    }
+  },
+  {
+    "input": "Sunita naam ke customer ko search karo.",
+    "expected_tools": [
+      {
+        "name": "search_customers",
+        "input_parameters": {
+          "query": "Sunita"
+        }
+      }
+    ],
+    "additional_metadata": {
+      "difficulty": "easy"
+    }
+  },
+  {
+    "input": "Customer ID cust-rajesh ki pichli transactions dikhao.",
+    "expected_tools": [
+      {
+        "name": "get_customer_history",
+        "input_parameters": {
+          "customer_id": "cust-rajesh"
+        }
+      }
+    ],
+    "additional_metadata": {
+      "difficulty": "easy"
+    }
+  },
+  {
+    "input": "Customer ID cust-sunita ke naam 250 rupaye udhar stage karo.",
+    "expected_tools": [
+      {
+        "name": "stage_transaction",
+        "input_parameters": {
+          "customer_id": "cust-sunita",
+          "items": [
+            {
+              "type": "GIVEN",
+              "amount": 250
+            }
+          ]
+        }
+      }
+    ],
+    "additional_metadata": {
+      "difficulty": "medium"
+    }
+  },
+  {
+    "input": "Naya customer Mohan Lal add karne ke liye stage karo.",
+    "expected_tools": [
+      {
+        "name": "stage_new_customer",
+        "input_parameters": {
+          "name": "Mohan Lal"
+        }
+      }
+    ],
+    "additional_metadata": {
+      "difficulty": "medium"
+    }
+  }
+]

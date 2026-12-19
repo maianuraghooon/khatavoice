@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: khatavoice-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: khatavoice
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-khatavoice_dev_password}
+      POSTGRES_DB: khatavoice
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U khatavoice"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    image: ${APP_IMAGE:-khatavoice-app:latest}
+    container_name: khatavoice-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://khatavoice:${POSTGRES_PASSWORD:-khatavoice_dev_password}@postgres:5432/khatavoice
+
+volumes:
+  pgdata:

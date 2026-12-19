@@ -1,0 +1,2 @@
+-r requirements.txt
+livekit-agents[sarvam,silero]~=1.9.1

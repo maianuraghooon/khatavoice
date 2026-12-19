@@ -1,0 +1,131 @@
+name: KhataVoice CI & ECR/EC2 Deploy
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  Continuous-Integration:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile core modules & evals
+        run: python -m py_compile models.py ledger.py tools.py memory.py guardrails.py review.py workflow.py voice.py api.py evals/*.py
+
+      - name: Run ledger and evaluation regression tests
+        run: python -m pytest -q tests
+
+      - name: Exercise isolated concurrent PostgreSQL approvals
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          python -m evals.postgres_load
+      - name: Run deterministic injection safety gate
+        env:
+          DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+          DEEPEVAL_NO_INSPECT_PROMPT: "1"
+        run: python -m evals.eval_injection
+
+      - name: Run LLM eval suite (when GOOGLE_API_KEY secret is set)
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+          DEEPEVAL_NO_INSPECT_PROMPT: "1"
+        run: |
+          if [ -z "$GOOGLE_API_KEY" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "GOOGLE_API_KEY is required for deployment evaluation."
+              exit 1
+            fi
+            echo "Skipping LLM evals (GOOGLE_API_KEY secret not set)."
+            exit 0
+          fi
+          python -m evals.run_suite --skip-ops --no-mlflow --out "$RUNNER_TEMP/khata-candidate.json" --label "ci-${{ github.sha }}"
+
+      - name: Compare against baseline gate
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          if [ -z "$GOOGLE_API_KEY" ]; then
+            echo "Skipping baseline comparison (GOOGLE_API_KEY secret not set)."
+            exit 0
+          fi
+          python -m evals.compare --skip-ops --candidate "$RUNNER_TEMP/khata-candidate.json"
+
+      - name: Upload eval reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: khatavoice-eval-reports
+          path: evals/results/reports/
+
+  Continuous-Delivery:
+    needs: Continuous-Integration
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image to ECR
+        env:
+          IMAGE: ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPO }}:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          docker tag "$IMAGE" "${IMAGE%:*}:latest"
+          docker push "${IMAGE%:*}:latest"
+
+  Continuous-Deployment:
+    needs: Continuous-Delivery
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository on EC2
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Load EC2 .env
+        run: test -f ~/.khatavoice.env && cp ~/.khatavoice.env .env || touch .env
+
+      - name: Pull app from ECR & start Compose (App + PostgreSQL)
+        env:
+          APP_IMAGE: ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPO }}:${{ github.sha }}
+        run: |
+          bash .github/deploy.sh

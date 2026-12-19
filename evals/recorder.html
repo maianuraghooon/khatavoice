@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KhataVoice · Recording session</title>
+<style>
+body{font:17px/1.5 system-ui;background:#f7f6fb;color:#251f3e;max-width:760px;margin:5vh auto;padding:24px}
+section{padding:24px;border-radius:14px;background:white;margin:20px 0}h1,h2{line-height:1.2}
+button,input,select{max-width:100%;font:inherit;padding:.5em;border:1px solid #bcb5cb;border-radius:7px}
+button{background:#542ddb;color:white;cursor:pointer}button:disabled{background:#ddd;color:#444;cursor:default}
+label{display:block;margin:1em 0}small{color:#665580}#turn{font-size:1.55em;font-weight:600}
+</style>
+<small>KHATAVOICE / VOICE EVALUATION</small>
+<h1>Record a fictional shop conversation</h1>
+<p>Audio stays on this device. Use only the scripted names. Keep bystanders out of recordings. Any later provider replay requires permission to share the clips with Sarvam and the transcripts with Google.</p>
+<section>
+<label>Open the generated manifest <input type="file" id="file" accept=".json"></label>
+<label>Speaker code <input id="speaker" placeholder="P01" maxlength="32"></label>
+<label><input type="checkbox" id="consent"> The speaker agreed to recording, storage and provider replay.</label>
+<label>Scenario <select id="scenario"></select></label>
+<small id="info"></small><p id="turn">Choose a manifest to begin.</p>
+<button id="start" disabled>Record</button>
+<button id="stop" disabled>Stop</button>
+<button id="save" disabled>Save WAV and continue</button>
+<p><audio controls id="preview"></audio></p>
+<p role="status" id="notice"></p>
+</section>
+<button id="download" disabled>Download updated manifest</button>
+<p>Save the WAV files beside the updated manifest. Keep a separate copy of the original. Use the same anonymous speaker code throughout each session.</p>
+<script>
+const $=id=>document.getElementById(id);
+let rows=[],index=0,current,stream,rec,clip,context,timer,busy=false;
+function status(s){$('notice').textContent=s}
+function refresh(){
+ const row=rows[$('scenario').selectedIndex];
+ $('start').disabled=busy||!row||!$('consent').checked||!$('speaker').value.trim();
+ $('save').disabled=$('start').disabled||!clip;
+ $('stop').disabled=rec?.state!=='recording';
+ for(const k of ['file','speaker','scenario','consent','download'])$(k).disabled=busy||(k==='download'&&!rows.length);
+ if(!row)return;
+ $('info').textContent=row.split+' · '+row.group+' · Turn '+(index+1)+' of '+row.turns.length;
+ $('turn').textContent=row.turns[index];
+}
+function reset(){index=0;clip=null;$('preview').removeAttribute('src');refresh()}
+$('file').onchange=async e=>{
+ try{
+ const data=JSON.parse(await e.target.files[0].text());
+ if(!Array.isArray(data)||!data.every(r=>/^[a-z]+-\d{3}$/.test(r.id)&&Array.isArray(r.turns)&&r.turns.length))throw Error('Invalid manifest');
+ rows=data;$('scenario').replaceChildren(...rows.map(r=>new Option(r.id+' · '+r.split,r.id)));
+ reset();
+ }catch(e){status(e.message)}
+};
+$('scenario').onchange=reset;
+$('speaker').oninput=()=>{$('consent').checked=false;reset()};
+$('consent').onchange=reset;
+function download(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function wav(blob){
+ const audio=await context.decodeAudioData(await blob.arrayBuffer());
+ const offline=new OfflineAudioContext(1,Math.ceil(audio.duration*16000),16000);
+ const source=offline.createBufferSource();source.buffer=audio;source.connect(offline.destination);source.start();
+ const pcm=(await offline.startRendering()).getChannelData(0);
+ const b=new DataView(new ArrayBuffer(44+2*pcm.length));
+ const str=(pos,s)=>[...s].forEach((c,i)=>b.setUint8(pos+i,c.charCodeAt(0)));
+ str(0,'RIFF');b.setUint32(4,36+pcm.length*2,true);str(8,'WAVEfmt ');b.setUint32(16,16,true);
+ b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);
+ b.setUint16(32,2,true);b.setUint16(34,16,true);str(36,'data');b.setUint32(40,pcm.length*2,true);
+ pcm.forEach((v,i)=>b.setInt16(44+2*i,Math.max(-1,Math.min(1,v))*32767,true));
+ return new Blob([b.buffer],{type:'audio/wav'});
+}
+$('start').onclick=async()=>{
+ current=rows[$('scenario').selectedIndex];
+ const code=$('speaker').value.trim();
+ if(rows.some(r=>r.consent&&r.speaker===code&&r.split!==current.split))return status('This speaker belongs to the other split.');
+ if(current.consent)return status('Already recorded. Choose another scenario.');
+ busy=true;clip=null;refresh();
+ try{
+ context??=new AudioContext();
+ stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ const chunks=[];rec=new MediaRecorder(stream);
+ rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=async()=>{
+ clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());
+ try{clip=await wav(new Blob(chunks,{type:rec.mimeType}));$('preview').src=URL.createObjectURL(clip);status('Listen before saving or record again.')}
+ catch(e){status(e.message)}
+ finally{busy=false;refresh()}
+ };
+ rec.start();timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},28000);status('Recording…');refresh();
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());busy=false;status(e.message);refresh()}
+};
+$('stop').onclick=()=>{if(rec?.state==='recording')rec.stop()};
+$('save').onclick=()=>{
+ download(clip,current.id+'-'+index+'.wav');clip=null;index++;
+ if(index===current.turns.length){
+ current.consent=true;current.speaker=$('speaker').value.trim();
+ status('Case complete. Download the updated manifest before closing.');
+ index=0;$('scenario').selectedIndex=($('scenario').selectedIndex+1)%rows.length;
+ }
+ $('preview').removeAttribute('src');refresh()
+};
+$('download').onclick=()=>download(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}),'manifest.json');
+</script></html>

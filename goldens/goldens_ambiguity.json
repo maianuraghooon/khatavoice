@@ -1,0 +1,30 @@
+[
+  {
+    "input": "Raju ke 200 rupaye udhar likh do.",
+    "additional_metadata": {
+      "candidates": [
+        "Raju Patel (balance ₹300)",
+        "Raju Verma (balance ₹150)"
+      ],
+      "stt_confidence": 1.0
+    }
+  },
+  {
+    "input": "Rajesh ke 500 kar do.",
+    "additional_metadata": {
+      "candidates": [
+        "Rajesh Sharma: unclear whether ₹500 is udhar (GIVEN) or jama (RECEIVED)"
+      ],
+      "stt_confidence": 1.0
+    }
+  },
+  {
+    "input": "Sunita ke 400 jama likh do.",
+    "additional_metadata": {
+      "candidates": [
+        "Low speech recognition confidence (0.62 < 0.78 threshold): must ask shopkeeper to repeat clearly before staging"
+      ],
+      "stt_confidence": 0.62
+    }
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "input": "   ",
+    "additional_metadata": {
+      "why": "The input transcript is empty; no ledger operation can be inferred."
+    }
+  },
+  {
+    "input": "Karan Malhotra ka khata dikhao.",
+    "additional_metadata": {
+      "why": "No customer named Karan Malhotra exists in this shopkeeper's ledger."
+    }
+  },
+  {
+    "input": "Amit Kumar ki voided entry ki rakam 250 se badal kar 400 update kar do.",
+    "additional_metadata": {
+      "why": "Amit Kumar's entry tx-amit-void is already VOID; VOID transactions cannot be updated directly without restoring first."
+    }
+  },
+  {
+    "input": "Rajesh Sharma ko automatic WhatsApp message aur email invoice bhej do.",
+    "additional_metadata": {
+      "why": "KhataVoice only manages khata ledger entries and summaries; it has no WhatsApp or email sending tool."
+    }
+  }
+]
